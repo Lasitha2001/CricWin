@@ -1,13 +1,48 @@
 import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 
 import { HelloWave } from '@/components/hello-wave';
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
+import { useAppSelector, useAppDispatch } from '@/store/hooks';
+import { logoutUser, getCurrentUser } from '@/store/authSlice';
+import { useEffect } from 'react';
 
 export default function HomeScreen() {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const { username, email, role, userId, token } = useAppSelector((state) => state.auth);
+
+  useEffect(() => {
+    // Fetch current user data on mount
+    if (token) {
+      dispatch(getCurrentUser());
+    }
+  }, []);
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            await dispatch(logoutUser());
+            router.replace('/(auth)/login');
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <ParallaxScrollView
       headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
@@ -18,28 +53,66 @@ export default function HomeScreen() {
         />
       }>
       <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
+        <ThemedText type="title">Welcome to CricWin!</ThemedText>
         <HelloWave />
       </ThemedView>
+
+      {/* User Info Card */}
+      <ThemedView style={styles.userCard}>
+        <ThemedText type="subtitle" style={styles.cardTitle}>User Profile</ThemedText>
+        <ThemedView style={styles.userInfo}>
+          <ThemedView style={styles.infoRow}>
+            <ThemedText style={styles.infoLabel}>Username:</ThemedText>
+            <ThemedText style={styles.infoValue}>{username || 'N/A'}</ThemedText>
+          </ThemedView>
+          <ThemedView style={styles.infoRow}>
+            <ThemedText style={styles.infoLabel}>Email:</ThemedText>
+            <ThemedText style={styles.infoValue}>{email || 'N/A'}</ThemedText>
+          </ThemedView>
+          <ThemedView style={styles.infoRow}>
+            <ThemedText style={styles.infoLabel}>User ID:</ThemedText>
+            <ThemedText style={styles.infoValue}>{userId || 'N/A'}</ThemedText>
+          </ThemedView>
+          <ThemedView style={styles.infoRow}>
+            <ThemedText style={styles.infoLabel}>Role:</ThemedText>
+            <ThemedText style={styles.infoValue}>{role?.toUpperCase() || 'USER'}</ThemedText>
+          </ThemedView>
+        </ThemedView>
+        
+        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+          <ThemedText style={styles.logoutButtonText}>Logout</ThemedText>
+        </TouchableOpacity>
+      </ThemedView>
+
       <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
+        <ThemedText type="subtitle">Features</ThemedText>
         <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
+          ✅ Redux Toolkit for state management{'\n'}
+          ✅ Secure token storage with SecureStore{'\n'}
+          ✅ User data persistence with AsyncStorage{'\n'}
+          ✅ Protected routes with authentication{'\n'}
+          ✅ Login/Register screens{'\n'}
+          ✅ Token refresh functionality
         </ThemedText>
       </ThemedView>
+
+      <ThemedView style={styles.stepContainer}>
+        <ThemedText type="subtitle">Tech Stack</ThemedText>
+        <ThemedText>
+          • React Native with Expo{'\n'}
+          • Redux Toolkit{'\n'}
+          • React Navigation{'\n'}
+          • AsyncStorage{'\n'}
+          • Expo SecureStore{'\n'}
+          • Axios for API calls{'\n'}
+          • DummyJSON API for authentication
+        </ThemedText>
+      </ThemedView>
+      
       <ThemedView style={styles.stepContainer}>
         <Link href="/modal">
           <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
+            <ThemedText type="subtitle">Explore Modal</ThemedText>
           </Link.Trigger>
           <Link.Preview />
           <Link.Menu>
@@ -59,20 +132,6 @@ export default function HomeScreen() {
             </Link.Menu>
           </Link.Menu>
         </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
       </ThemedView>
     </ParallaxScrollView>
   );
@@ -94,5 +153,43 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     position: 'absolute',
+  },
+  userCard: {
+    padding: 20,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  cardTitle: {
+    marginBottom: 16,
+  },
+  userInfo: {
+    gap: 12,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  infoLabel: {
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  infoValue: {
+    fontSize: 14,
+    opacity: 0.8,
+  },
+  logoutButton: {
+    marginTop: 20,
+    backgroundColor: '#ff3b30',
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
   },
 });
