@@ -9,6 +9,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { store } from '@/store/store';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { loadStoredAuth } from '@/store/authSlice';
+import { initDatabase } from '@/database/sqlite';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -23,25 +24,38 @@ function RootLayoutNav() {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    // Load stored auth on app start
-    dispatch(loadStoredAuth()).finally(() => {
-      setIsReady(true);
-    });
-  }, []);
+    // Initialize database and load stored auth on app start
+    const initialize = async () => {
+      try {
+        await initDatabase();
+        await dispatch(loadStoredAuth()).unwrap();
+      } catch (error) {
+        console.error('Initialization error:', error);
+      } finally {
+        setIsReady(true);
+      }
+    };
+    initialize();
+  }, [dispatch]);
 
   useEffect(() => {
-    if (!isReady || isLoading) return;
+    if (!isReady) return;
 
     const inAuthGroup = segments[0] === '(auth)';
 
-    if (!isAuthenticated && !inAuthGroup) {
-      // Redirect to login if not authenticated
-      router.replace('/(auth)/login');
-    } else if (isAuthenticated && inAuthGroup) {
-      // Redirect to tabs if authenticated
-      router.replace('/(tabs)');
-    }
-  }, [isAuthenticated, segments, isLoading, isReady]);
+    // Use a small timeout to ensure state is fully updated
+    const timeoutId = setTimeout(() => {
+      if (!isAuthenticated && !inAuthGroup) {
+        // Redirect to login if not authenticated
+        router.replace('/(auth)/login');
+      } else if (isAuthenticated && inAuthGroup) {
+        // Redirect to tabs if authenticated
+        router.replace('/(tabs)');
+      }
+    }, 100);
+
+    return () => clearTimeout(timeoutId);
+  }, [isAuthenticated, segments, isReady, router]);
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
