@@ -20,7 +20,7 @@ export default function LoginScreen() {
       Alert.alert('Login Error', error);
       dispatch(clearError());
     }
-  }, [error]);
+  }, [error, dispatch]);
 
   const handleLogin = async () => {
     if (!username || !password) {
@@ -29,11 +29,11 @@ export default function LoginScreen() {
     }
 
     try {
-      const result = await dispatch(loginUser({ username, password })).unwrap();
-      console.log('Login successful:', result);
-      router.replace('/(tabs)');
+      await dispatch(loginUser({ username, password })).unwrap();
+      // Login successful, navigation will be handled automatically by root layout
     } catch (err: any) {
-      console.error('Login error:', err);
+      // Error already handled by Redux slice and shown via the error state
+      // Don't show duplicate error messages here
     }
   };
 
